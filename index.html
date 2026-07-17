@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>ボカロはJ-POPをどうかえたか</title>
+  <style>
+    :root {
+      --bg: #070a12;
+      --panel: rgba(255, 255, 255, 0.055);
+      --line: rgba(255, 255, 255, 0.15);
+      --text: #f7f7fb;
+      --muted: #b6bac8;
+      --mint: #38f2cf;
+      --pink: #ff5aaa;
+      --yellow: #ffd166;
+      --shadow: 0 24px 70px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Hiragino Sans", "Yu Gothic", "Noto Sans JP", system-ui, sans-serif;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      width: 42vw;
+      height: 42vw;
+      border-radius: 50%;
+      filter: blur(95px);
+      opacity: 0.14;
+      pointer-events: none;
+    }
+
+    body::before { background: var(--mint); left: -16vw; top: -18vw; }
+    body::after { background: var(--pink); right: -17vw; bottom: -18vw; }
+
+    button, a { font: inherit; }
+
+    .deck {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      isolation: isolate;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: clamp(18px, 2.5vh, 34px);
+      padding: clamp(30px, 5vw, 88px) clamp(34px, 7vw, 128px) clamp(66px, 9vh, 104px);
+      opacity: 0;
+      visibility: hidden;
+      transform: translateX(3.5%);
+      transition: opacity 320ms ease, transform 420ms cubic-bezier(.2,.75,.2,1), visibility 320ms;
+    }
+
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(0);
+      z-index: 2;
+    }
+
+    .slide.leaving {
+      opacity: 0;
+      transform: translateX(-3.5%);
+    }
+
+    .topline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      color: var(--muted);
+      font-size: clamp(12px, 1.1vw, 18px);
+      letter-spacing: .08em;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 750;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 34px;
+      height: 3px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--mint), var(--pink));
+    }
+
+    .slide-no { font-variant-numeric: tabular-nums; }
+
+    .content {
+      min-height: 0;
+      display: grid;
+      align-content: center;
+      gap: clamp(22px, 3.5vh, 44px);
+    }
+
+    h1, h2, h3, p { margin: 0; }
+
+    h1 {
+      max-width: 1100px;
+      font-size: clamp(42px, 6.7vw, 112px);
+      line-height: 1.08;
+      letter-spacing: -.055em;
+      font-weight: 900;
+    }
+
+    h2 {
+      font-size: clamp(36px, 4.8vw, 78px);
+      line-height: 1.12;
+      letter-spacing: -.04em;
+      font-weight: 880;
+    }
+
+    .accent { color: var(--mint); }
+    .pink { color: var(--pink); }
+    .yellow { color: var(--yellow); }
+
+    ruby { ruby-position: over; ruby-align: center; }
+    rt {
+      color: #c9ccda;
+      font-size: .42em;
+      font-weight: 600;
+      letter-spacing: .02em;
+    }
+
+    .lead {
+      max-width: 980px;
+      color: #dadce6;
+      font-size: clamp(20px, 2.15vw, 36px);
+      line-height: 1.62;
+      font-weight: 560;
+    }
+
+    .hero-sub { margin-top: 28px; }
+    .bullets.spaced { margin-top: 34px; }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(260px, .65fr);
+      align-items: center;
+      gap: clamp(28px, 6vw, 90px);
+    }
+
+    .disc {
+      position: relative;
+      width: min(29vw, 420px);
+      aspect-ratio: 1;
+      justify-self: end;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 50% 50%, var(--bg) 0 7%, var(--pink) 7.5% 10%, transparent 10.5%),
+        repeating-radial-gradient(circle at 50% 50%, rgba(255,255,255,.13) 0 1px, transparent 2px 10px),
+        conic-gradient(from 90deg, #11182c, #293454, #11182c, #21386a, #11182c);
+      box-shadow: var(--shadow), inset 0 0 40px rgba(255,255,255,.08);
+      animation: spin 18s linear infinite;
+    }
+
+    .disc::after {
+      content: "VOCALOID × J-POP";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 36%;
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--mint);
+      color: #03120f;
+      text-align: center;
+      font-size: clamp(9px, 1vw, 15px);
+      font-weight: 900;
+      letter-spacing: .05em;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(14px, 2vw, 28px);
+    }
+
+    .card {
+      min-height: clamp(170px, 23vh, 250px);
+      padding: clamp(22px, 2.5vw, 38px);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .card .icon {
+      display: grid;
+      place-items: center;
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: rgba(56,242,207,.13);
+      color: var(--mint);
+      font-size: 24px;
+      font-weight: 900;
+    }
+
+    .card h3 {
+      font-size: clamp(20px, 2vw, 31px);
+      line-height: 1.3;
+    }
+
+    .card p {
+      color: #d6d8e2;
+      font-size: clamp(16px, 1.5vw, 24px);
+      line-height: 1.62;
+    }
+
+    .bullets {
+      display: grid;
+      gap: clamp(16px, 2.4vh, 26px);
+      max-width: 1120px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .bullets li {
+      position: relative;
+      padding-left: 1.55em;
+      color: #e8e9f0;
+      font-size: clamp(21px, 2.25vw, 37px);
+      line-height: 1.55;
+      font-weight: 600;
+    }
+
+    .bullets li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: .65em;
+      width: .58em;
+      height: .58em;
+      border-radius: 4px;
+      background: linear-gradient(135deg, var(--mint), #3c9cff);
+      transform: rotate(12deg);
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(280px, .82fr);
+      gap: clamp(28px, 5.5vw, 80px);
+      align-items: center;
+    }
+
+    .quote {
+      border-left: 5px solid var(--pink);
+      padding: 14px 0 14px clamp(20px, 2vw, 34px);
+      font-size: clamp(24px, 3.3vw, 52px);
+      line-height: 1.45;
+      font-weight: 820;
+    }
+
+    .quote small {
+      display: block;
+      margin-top: 16px;
+      color: var(--muted);
+      font-size: .42em;
+      font-weight: 600;
+    }
+
+    .wave {
+      height: clamp(190px, 29vh, 330px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(4px, .6vw, 11px);
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      background: linear-gradient(155deg, rgba(56,242,207,.09), rgba(255,90,170,.05));
+      overflow: hidden;
+    }
+
+    .wave span {
+      width: clamp(5px, .65vw, 12px);
+      height: var(--h);
+      min-height: 12px;
+      border-radius: 99px;
+      background: linear-gradient(to top, var(--pink), var(--mint));
+      box-shadow: 0 0 18px rgba(56,242,207,.22);
+      animation: pulse 1.3s ease-in-out infinite alternate;
+      animation-delay: var(--d);
+    }
+
+    .wave span:nth-child(1)  { --h: 25%;  --d: -.1s; }
+    .wave span:nth-child(2)  { --h: 58%;  --d: -.8s; }
+    .wave span:nth-child(3)  { --h: 87%;  --d: -.3s; }
+    .wave span:nth-child(4)  { --h: 42%;  --d: -1.1s; }
+    .wave span:nth-child(5)  { --h: 72%;  --d: -.6s; }
+    .wave span:nth-child(6)  { --h: 100%; --d: -.2s; }
+    .wave span:nth-child(7)  { --h: 50%;  --d: -.9s; }
+    .wave span:nth-child(8)  { --h: 78%;  --d: -.4s; }
+    .wave span:nth-child(9)  { --h: 35%;  --d: -1.2s; }
+    .wave span:nth-child(10) { --h: 92%;  --d: -.7s; }
+    .wave span:nth-child(11) { --h: 62%;  --d: -.15s; }
+    .wave span:nth-child(12) { --h: 44%;  --d: -1s; }
+    .wave span:nth-child(13) { --h: 84%;  --d: -.55s; }
+    .wave span:nth-child(14) { --h: 30%;  --d: -.35s; }
+    .wave span:nth-child(15) { --h: 70%;  --d: -.85s; }
+    .wave span:nth-child(16) { --h: 96%;  --d: -.05s; }
+    .wave span:nth-child(17) { --h: 48%;  --d: -.65s; }
+
+    @keyframes pulse { to { transform: scaleY(.42); opacity: .55; } }
+
+    .compare {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: clamp(18px, 3vw, 48px);
+      align-items: stretch;
+    }
+
+    .compare-box {
+      padding: clamp(26px, 3vw, 44px);
+      border-radius: 26px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+    }
+
+    .compare-box h3 {
+      margin-bottom: 22px;
+      font-size: clamp(23px, 2.4vw, 38px);
+    }
+
+    .compare-box p {
+      color: #d9dae4;
+      font-size: clamp(18px, 1.75vw, 27px);
+      line-height: 1.7;
+    }
+
+    .mint-border { border-color: rgba(56,242,207,.38); }
+    .pink-border { border-color: rgba(255,90,170,.35); }
+
+    .arrow {
+      align-self: center;
+      color: var(--mint);
+      font-size: clamp(36px, 5vw, 74px);
+      font-weight: 900;
+    }
+
+    .artist-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(14px, 2vw, 26px);
+    }
+
+    .artist {
+      position: relative;
+      min-height: clamp(150px, 21vh, 220px);
+      padding: clamp(22px, 2.4vw, 36px);
+      border-radius: 24px;
+      border: 1px solid var(--line);
+      background: linear-gradient(145deg, rgba(255,255,255,.07), rgba(255,255,255,.025));
+      overflow: hidden;
+    }
+
+    .artist::after {
+      content: "";
+      position: absolute;
+      width: 130px;
+      height: 130px;
+      right: -48px;
+      bottom: -55px;
+      border-radius: 50%;
+      background: var(--color, var(--mint));
+      filter: blur(2px);
+      opacity: .19;
+    }
+
+    .artist.mint-glow { --color: #38f2cf; }
+    .artist.pink-glow { --color: #ff5aaa; }
+    .artist.yellow-glow { --color: #ffd166; }
+
+    .artist .from {
+      color: var(--muted);
+      font-size: clamp(14px, 1.2vw, 19px);
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .artist .name {
+      margin: 16px 0 10px;
+      font-size: clamp(25px, 3vw, 48px);
+      line-height: 1.15;
+      font-weight: 900;
+    }
+
+    .artist .to {
+      color: #d8dae5;
+      font-size: clamp(16px, 1.5vw, 23px);
+      line-height: 1.45;
+    }
+
+    .flow {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: clamp(18px, 3vw, 52px);
+      align-items: center;
+    }
+
+    .flow-panel {
+      min-height: clamp(230px, 31vh, 340px);
+      padding: clamp(26px, 3vw, 44px);
+      border-radius: 28px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+    }
+
+    .flow-panel h3 {
+      margin-bottom: 22px;
+      color: var(--mint);
+      font-size: clamp(24px, 2.5vw, 40px);
+    }
+
+    .flow-panel ul {
+      display: grid;
+      gap: 13px;
+      margin: 0;
+      padding-left: 1.2em;
+      color: #dedfe8;
+      font-size: clamp(17px, 1.7vw, 27px);
+      line-height: 1.55;
+    }
+
+    .conclusion {
+      padding: 20px 0 0;
+      color: #f7f8fb;
+      font-size: clamp(22px, 2.5vw, 40px);
+      line-height: 1.55;
+      font-weight: 760;
+      text-align: center;
+    }
+
+    .sources {
+      display: grid;
+      gap: clamp(13px, 1.6vh, 20px);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      counter-reset: source;
+    }
+
+    .sources li {
+      counter-increment: source;
+      position: relative;
+      padding-left: 3.1em;
+      color: #dedfe8;
+      font-size: clamp(14px, 1.45vw, 23px);
+      line-height: 1.55;
+    }
+
+    .sources li::before {
+      content: "0" counter(source);
+      position: absolute;
+      left: 0;
+      top: .05em;
+      color: var(--mint);
+      font-weight: 900;
+      letter-spacing: .04em;
+    }
+
+    .sources a {
+      color: inherit;
+      text-decoration-color: rgba(56,242,207,.45);
+      text-underline-offset: 4px;
+    }
+
+    .sources a:hover { color: var(--mint); }
+
+    .footer-note {
+      color: var(--muted);
+      font-size: clamp(11px, 1vw, 15px);
+      line-height: 1.5;
+    }
+
+    .controls {
+      position: fixed;
+      z-index: 20;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 999px;
+      background: rgba(9, 12, 22, .78);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 10px 36px rgba(0,0,0,.3);
+    }
+
+    .controls button {
+      width: 38px;
+      height: 38px;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .controls button:hover { background: rgba(255,255,255,.1); }
+    .controls button:disabled { opacity: .28; cursor: default; }
+
+    .dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 7px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 99px;
+      border: 0;
+      padding: 0;
+      background: rgba(255,255,255,.25);
+      cursor: pointer;
+      transition: width 220ms, background 220ms;
+    }
+
+    .dot.active { width: 24px; background: var(--mint); }
+
+    .hint {
+      position: fixed;
+      right: 22px;
+      bottom: 24px;
+      z-index: 12;
+      color: rgba(255,255,255,.43);
+      font-size: 12px;
+      letter-spacing: .04em;
+    }
+
+    @media (max-width: 850px) {
+      .slide { overflow-y: auto; padding-bottom: 92px; }
+      .hero-grid, .two-col { grid-template-columns: 1fr; }
+      .disc { display: none; }
+      .cards, .artist-grid { grid-template-columns: 1fr; }
+      .card { min-height: unset; }
+      .compare, .flow { grid-template-columns: 1fr; }
+      .arrow { transform: rotate(90deg); justify-self: center; line-height: .6; }
+      .hint { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+
+    @media print {
+      @page { size: 13.333in 7.5in; margin: 0; }
+      html, body { width: auto; height: auto; overflow: visible; background: var(--bg); }
+      body::before, body::after, .controls, .hint { display: none; }
+      .deck { width: auto; height: auto; }
+      .slide {
+        position: relative;
+        width: 13.333in;
+        height: 7.5in;
+        opacity: 1 !important;
+        visibility: visible !important;
+        transform: none !important;
+        page-break-after: always;
+        break-after: page;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="deck" aria-label="ボカロとJ-POPについての発表">
+
+    <section class="slide active" aria-hidden="false">
+      <div class="topline">
+        <span class="eyebrow">Japanese music</span>
+        <span class="slide-no">01 / 08</span>
+      </div>
+      <div class="content hero-grid">
+        <div>
+          <h1>ボカロは<br><span class="accent">J-POP</span>をどう<br><ruby>変<rt>か</rt></ruby>えたか</h1>
+          <p class="lead hero-sub"><ruby>作<rt>つく</rt></ruby>る<ruby>人<rt>ひと</rt></ruby>・<ruby>歌詞<rt>かし</rt></ruby>・<ruby>音<rt>おと</rt></ruby>の<ruby>変化<rt>へんか</rt></ruby>から<ruby>考<rt>かんが</rt></ruby>える</p>
+        </div>
+        <div class="disc" aria-hidden="true"></div>
+      </div>
+      <p class="footer-note"><ruby>参考<rt>さんこう</rt></ruby>：<ruby>鮎川<rt>あゆかわ</rt></ruby>ぱて『<ruby>東京大学<rt>とうきょうだいがく</rt></ruby>「ボーカロイド<ruby>音楽論<rt>おんがくろん</rt></ruby>」<ruby>講義<rt>こうぎ</rt></ruby>』</p>
+    </section>
+
+    <section class="slide" aria-hidden="true" inert>
+      <div class="topline">
+        <span class="eyebrow">01 — Introduction</span>
+        <span class="slide-no">02 / 08</span>
+      </div>
+      <div class="content">
+        <h2>「ボカロ」とは？</h2>
+        <div class="cards">
+          <article class="card">
+            <span class="icon">♪</span>
+            <h3><ruby>歌声<rt>うたごえ</rt></ruby>を<ruby>作<rt>つく</rt></ruby>る<ruby>技術<rt>ぎじゅつ</rt></ruby></h3>
+            <p>メロディーと<ruby>歌詞<rt>かし</rt></ruby>を<ruby>入<rt>い</rt></ruby>れると、パソコンが<ruby>歌<rt>うた</rt></ruby>います。</p>
+          </article>
+          <article class="card">
+            <span class="icon">1</span>
+            <h3><ruby>一人<rt>ひとり</rt></ruby>でも<ruby>作<rt>つく</rt></ruby>れる</h3>
+            <p><ruby>歌手<rt>かしゅ</rt></ruby>がいなくても、<ruby>家<rt>いえ</rt></ruby>で<ruby>一曲<rt>いっきょく</rt></ruby>を<ruby>完成<rt>かんせい</rt></ruby>できます。</p>
+          </article>
+          <article class="card">
+            <span class="icon">↗</span>
+            <h3>ネットで<ruby>広<rt>ひろ</rt></ruby>がる</h3>
+            <p><ruby>初音<rt>はつね</rt></ruby>ミクなどの<ruby>声<rt>こえ</rt></ruby>を<ruby>使<rt>つか</rt></ruby>い、<ruby>動画<rt>どうが</rt></ruby>サイトで<ruby>発表<rt>はっぴょう</rt></ruby>します。</p>
+          </article>
+        </div>
+      </div>
+      <p class="footer-note">VOCALOIDはヤマハが<ruby>開発<rt>かいはつ</rt></ruby>した<ruby>歌声合成技術<rt>うたごえごうせいぎじゅつ</rt></ruby>です。</p>
+    </section>
+
+    <section class="slide" aria-hidden="true" inert>
+      <div class="topline">
+        <span class="eyebrow">02 — Creators</span>
+        <span class="slide-no">03 / 08</span>
+      </div>
+      <div class="content two-col">
+        <div>
+          <h2><span class="accent">①</span> ネットが<ruby>音楽<rt>おんがく</rt></ruby>の<ruby>入口<rt>いりぐち</rt></ruby>を<ruby>変<rt>か</rt></ruby>えた</h2>
+          <ul class="bullets spaced">
+            <li><ruby>初音<rt>はつね</rt></ruby>ミクとニコニコ<ruby>動画<rt>どうが</rt></ruby>は、ほぼ<ruby>同<rt>おな</rt></ruby>じ<ruby>時期<rt>じき</rt></ruby>に<ruby>始<rt>はじ</rt></ruby>まりました。</li>
+            <li><ruby>作<rt>つく</rt></ruby>り<ruby>手<rt>て</rt></ruby>は<ruby>家<rt>いえ</rt></ruby>から<ruby>曲<rt>きょく</rt></ruby>を<ruby>出<rt>だ</rt></ruby>し、<ruby>聞<rt>き</rt></ruby>く<ruby>人<rt>ひと</rt></ruby>はコメントや<ruby>二次創作<rt>にじそうさく</rt></ruby>で<ruby>答<rt>こた</rt></ruby>えます。</li>
+            <li><ruby>動画<rt>どうが</rt></ruby>サイトから、<ruby>新<rt>あたら</rt></ruby>しい<ruby>人気曲<rt>にんききょく</rt></ruby>が<ruby>生<rt>う</rt></ruby>まれるようになりました。</li>
+          </ul>
+        </div>
+        <blockquote class="quote">
+          <ruby>初音<rt>はつね</rt></ruby>ミクとボカロシーンは、<br>ニコニコ<ruby>動画<rt>どうが</rt></ruby>とともに<ruby>育<rt>そだ</rt></ruby>った
+          <small><ruby>鮎川<rt>あゆかわ</rt></ruby>ぱて、<ruby>本書<rt>ほんしょ</rt></ruby> p.15</small>
+        </blockquote>
+      </div>
+      <p class="footer-note"><ruby>参考<rt>さんこう</rt></ruby>：<ruby>本書<rt>ほんしょ</rt></ruby> pp.15-18</p>
+    </section>
+
+    <section class="slide" aria-hidden="true" inert>
+      <div class="topline">
+        <span class="eyebrow">03 — Sound</span>
+        <span class="slide-no">04 / 08</span>
+      </div>
+      <div class="content two-col">
+        <div>
+          <h2><span class="accent">②</span> <ruby>音<rt>おと</rt></ruby>の<ruby>作<rt>つく</rt></ruby>り<ruby>方<rt>かた</rt></ruby>が<br><ruby>変<rt>か</rt></ruby>わった</h2>
+          <ul class="bullets spaced">
+            <li>「<ruby>言葉<rt>ことば</rt></ruby>が<ruby>多<rt>おお</rt></ruby>い・<ruby>音<rt>おと</rt></ruby>が<ruby>多<rt>おお</rt></ruby>い・テンポが<ruby>速<rt>はや</rt></ruby>い」という<ruby>形<rt>かたち</rt></ruby>が<ruby>広<rt>ひろ</rt></ruby>がりました。</li>
+            <li>wowakaの「<ruby>裏表<rt>うらおもて</rt></ruby>ラバーズ」は、<ruby>早口<rt>はやくち</rt></ruby>で<ruby>混乱<rt>こんらん</rt></ruby>した<ruby>気持<rt>きも</rt></ruby>ちを<ruby>音<rt>おと</rt></ruby>にしました。</li>
+            <li>この<ruby>新<rt>あたら</rt></ruby>しい<ruby>形<rt>かたち</rt></ruby>は、<ruby>後<rt>あと</rt></ruby>の<ruby>曲<rt>きょく</rt></ruby>に<ruby>何度<rt>なんど</rt></ruby>も<ruby>使<rt>つか</rt></ruby>われました。</li>
+          </ul>
+        </div>
+        <div class="wave" role="img" aria-label="速く細かい音を表す波形">
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+      </div>
+      <p class="footer-note"><ruby>参考<rt>さんこう</rt></ruby>：<ruby>本書<rt>ほんしょ</rt></ruby> pp.66-68「<ruby>高速<rt>こうそく</rt></ruby>ボカロック」</p>
+    </section>
+
+    <section class="slide" aria-hidden="true" inert>
+      <div class="topline">
+        <span class="eyebrow">04 — Lyrics</span>
+        <span class="slide-no">05 / 08</span>
+      </div>
+      <div class="content">
+        <h2><span class="accent">③</span> <ruby>歌詞<rt>かし</rt></ruby>のテーマが<ruby>広<rt>ひろ</rt></ruby>がった</h2>
+        <div class="compare">
+          <div class="compare-box">
+            <h3>これまでのJ-POP</h3>
+            <p><ruby>恋愛<rt>れんあい</rt></ruby>を、だれでも<ruby>知<rt>し</rt></ruby>っている<ruby>自然<rt>しぜん</rt></ruby>な<ruby>気持<rt>きも</rt></ruby>ちとして<ruby>書<rt>か</rt></ruby>く<ruby>歌<rt>うた</rt></ruby>が<ruby>多<rt>おお</rt></ruby>くありました。</p>
+          </div>
+          <div class="arrow" aria-hidden="true">→</div>
+          <div class="compare-box mint-border">
+            <h3 class="accent">ボカロの<ruby>歌詞<rt>かし</rt></ruby></h3>
+            <p><ruby>愛<rt>あい</rt></ruby>を「<ruby>得体<rt>えたい</rt></ruby>の<ruby>知<rt>し</rt></ruby>れないもの」として、<ruby>疑<rt>うたが</rt></ruby>う<ruby>曲<rt>きょく</rt></ruby>も<ruby>人気<rt>にんき</rt></ruby>になりました。</p>
+          </div>
+        </div>
+        <p class="lead">「アンチ」は、<ruby>恋愛<rt>れんあい</rt></ruby>をただ<ruby>否定<rt>ひてい</rt></ruby>する<ruby>意味<rt>いみ</rt></ruby>ではありません。<ruby>愛<rt>あい</rt></ruby>を<ruby>一度<rt>いちど</rt></ruby><ruby>考<rt>かんが</rt></ruby>え<ruby>直<rt>なお</rt></ruby>す<ruby>歌<rt>うた</rt></ruby>です。</p>
+      </div>
+      <p class="footer-note"><ruby>参考<rt>さんこう</rt></ruby>：<ruby>本書<rt>ほんしょ</rt></ruby> p.13, p.60 ／ wowaka「<ruby>裏表<rt>うらおもて</rt></ruby>ラバーズ」</p>
+    </section>
+
+    <section class="slide" aria-hidden="true" inert>
+      <div class="topline">
+        <span class="eyebrow">05 — Mainstream</span>
+        <span class="slide-no">06 / 08</span>
+      </div>
+      <div class="content">
+        <h2><span class="accent">④</span> ボカロPがJ-POPへ</h2>
+        <div class="artist-grid">
+          <article class="artist mint-glow">
+            <p class="from">2009</p>
+            <p class="name">ハチ</p>
+            <p class="to">ボカロ<ruby>曲<rt>きょく</rt></ruby>を<ruby>投稿<rt>とうこう</rt></ruby></p>
+          </article>
+          <article class="artist pink-glow">
+            <p class="from">2012</p>
+            <p class="name"><ruby>米津玄師<rt>よねづけんし</rt></ruby></p>
+            <p class="to"><ruby>自分<rt>じぶん</rt></ruby>の<ruby>声<rt>こえ</rt></ruby>で<ruby>歌<rt>うた</rt></ruby>う</p>
+          </article>
+          <article class="artist yellow-glow">
+            <p class="from">その<ruby>後<rt>ご</rt></ruby></p>
+            <p class="name">J-POP</p>
+            <p class="to"><ruby>広<rt>ひろ</rt></ruby>い<ruby>世代<rt>せだい</rt></ruby>から<ruby>支持<rt>しじ</rt></ruby></p>
+          </article>
+        </div>
+        <p class="lead"><ruby>本書<rt>ほんしょ</rt></ruby>は、ハチがボカロシーンの<ruby>外<rt>そと</rt></ruby>へ<ruby>活動<rt>かつどう</rt></ruby>を<ruby>広<rt>ひろ</rt></ruby>げ、<ruby>米津玄師<rt>よねづけんし</rt></ruby>として<ruby>歌<rt>うた</rt></ruby>い<ruby>始<rt>はじ</rt></ruby>めた<ruby>流<rt>なが</rt></ruby>れを<ruby>紹介<rt>しょうかい</rt></ruby>しています。ボカロで<ruby>生<rt>う</rt></ruby>まれた<ruby>表現<rt>ひょうげん</rt></ruby>が、J-POPへ<ruby>届<rt>とど</rt></ruby>いた<ruby>例<rt>れい</rt></ruby>です。</p>
+      </div>
+      <p class="footer-note"><ruby>参考<rt>さんこう</rt></ruby>：<ruby>本書<rt>ほんしょ</rt></ruby> pp.20-22「ハチ＝<ruby>米津玄師論<rt>よねづけんしろん</rt></ruby>」</p>
+    </section>
+
+    <section class="slide" aria-hidden="true" inert>
+      <div class="topline">
+        <span class="eyebrow">06 — Conclusion</span>
+        <span class="slide-no">07 / 08</span>
+      </div>
+      <div class="content">
+        <h2><ruby>結論<rt>けつろん</rt></ruby>：ボカロはJ-POPの<ruby>大切<rt>たいせつ</rt></ruby>な「<ruby>根<rt>ね</rt></ruby>」</h2>
+        <div class="flow">
+          <div class="flow-panel">
+            <h3>ボカロ<ruby>文化<rt>ぶんか</rt></ruby></h3>
+            <ul>
+              <li><ruby>家<rt>いえ</rt></ruby>から<ruby>発表<rt>はっぴょう</rt></ruby>する</li>
+              <li><ruby>言葉<rt>ことば</rt></ruby>と<ruby>音<rt>おと</rt></ruby>が<ruby>多<rt>おお</rt></ruby>い</li>
+              <li><ruby>愛<rt>あい</rt></ruby>を<ruby>疑<rt>うたが</rt></ruby>う</li>
+            </ul>
+          </div>
+          <div class="arrow" aria-hidden="true">→</div>
+          <div class="flow-panel pink-border">
+            <h3 class="pink">J-POP</h3>
+            <ul>
+              <li><ruby>個人<rt>こじん</rt></ruby>の<ruby>作<rt>つく</rt></ruby>り<ruby>手<rt>て</rt></ruby>が<ruby>活躍<rt>かつやく</rt></ruby></li>
+              <li>ネットから<ruby>人気曲<rt>にんききょく</rt></ruby>が<ruby>生<rt>う</rt></ruby>まれる</li>
+              <li><ruby>音<rt>おと</rt></ruby>と<ruby>歌詞<rt>かし</rt></ruby>がもっと<ruby>自由<rt>じゆう</rt></ruby>に</li>
+            </ul>
+          </div>
+        </div>
+        <p class="conclusion">ボカロはJ-POPの<ruby>外<rt>そと</rt></ruby>にある<ruby>音楽<rt>おんがく</rt></ruby>ではありません。<br><ruby>今<rt>いま</rt></ruby>のJ-POPを<ruby>作<rt>つく</rt></ruby>る、<ruby>大切<rt>たいせつ</rt></ruby>な<ruby>文化<rt>ぶんか</rt></ruby>の<ruby>一<rt>ひと</rt></ruby>つです。</p>
+      </div>
+      <p class="footer-note">ご<ruby>清聴<rt>せいちょう</rt></ruby>ありがとうございました。</p>
+    </section>
+
+    <section class="slide" aria-hidden="true" inert>
+      <div class="topline">
+        <span class="eyebrow">References</span>
+        <span class="slide-no">08 / 08</span>
+      </div>
+      <div class="content">
+        <h2><ruby>参考資料<rt>さんこうしりょう</rt></ruby></h2>
+        <ol class="sources">
+          <li><ruby>鮎川<rt>あゆかわ</rt></ruby>ぱて（2022）『<ruby>東京大学<rt>とうきょうだいがく</rt></ruby>「ボーカロイド<ruby>音楽論<rt>おんがくろん</rt></ruby>」<ruby>講義<rt>こうぎ</rt></ruby>』<ruby>文藝春秋<rt>ぶんげいしゅんじゅう</rt></ruby></li>
+          <li>ネットとボカロ<ruby>文化<rt>ぶんか</rt></ruby>：<ruby>本書<rt>ほんしょ</rt></ruby> pp.15-18</li>
+          <li>ハチ＝<ruby>米津玄師論<rt>よねづけんしろん</rt></ruby>：<ruby>本書<rt>ほんしょ</rt></ruby> pp.20-22</li>
+          <li>「<ruby>裏表<rt>うらおもて</rt></ruby>ラバーズ」と<ruby>高速<rt>こうそく</rt></ruby>ボカロック：<ruby>本書<rt>ほんしょ</rt></ruby> p.60, pp.66-68</li>
+          <li><a href="https://catalog.he.u-tokyo.ac.jp/detail?code=51139&amp;year=2020" target="_blank" rel="noreferrer"><ruby>東京大学<rt>とうきょうだいがく</rt></ruby><ruby>授業<rt>じゅぎょう</rt></ruby>カタログ「ボーカロイド<ruby>音楽論<rt>おんがくろん</rt></ruby>」</a></li>
+        </ol>
+      </div>
+      <p class="footer-note">ページは<ruby>本<rt>ほん</rt></ruby>の<ruby>中<rt>なか</rt></ruby>に<ruby>書<rt>か</rt></ruby>かれた<ruby>番号<rt>ばんごう</rt></ruby>です。</p>
+    </section>
+  </main>
+
+  <nav class="controls" aria-label="スライド操作">
+    <button id="prev" type="button" aria-label="前のスライド">←</button>
+    <div class="dots" id="dots" role="group" aria-label="スライド一覧"></div>
+    <button id="next" type="button" aria-label="次のスライド">→</button>
+    <button id="full" type="button" aria-label="全画面表示">⛶</button>
+  </nav>
+  <div class="hint">← → <ruby>移動<rt>いどう</rt></ruby>　F <ruby>全画面<rt>ぜんがめん</rt></ruby></div>
+
+  <script>
+    const slides = [...document.querySelectorAll('.slide')];
+    const prevButton = document.querySelector('#prev');
+    const nextButton = document.querySelector('#next');
+    const fullButton = document.querySelector('#full');
+    const dotsWrap = document.querySelector('#dots');
+    let current = 0;
+    let touchStartX = 0;
+
+    const dots = slides.map((_, index) => {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.className = 'dot';
+      dot.setAttribute('aria-label', `${index + 1}枚目へ`);
+      dot.addEventListener('click', () => show(index));
+      dotsWrap.appendChild(dot);
+      return dot;
+    });
+
+    function show(index) {
+      const nextIndex = Math.max(0, Math.min(slides.length - 1, index));
+      if (nextIndex === current) return;
+      const previousSlide = slides[current];
+      previousSlide.classList.remove('active');
+      previousSlide.classList.add('leaving');
+      previousSlide.setAttribute('aria-hidden', 'true');
+      previousSlide.setAttribute('inert', '');
+      window.setTimeout(() => previousSlide.classList.remove('leaving'), 430);
+      current = nextIndex;
+      slides[current].classList.remove('leaving');
+      slides[current].classList.add('active');
+      slides[current].setAttribute('aria-hidden', 'false');
+      slides[current].removeAttribute('inert');
+      update();
+    }
+
+    function update() {
+      prevButton.disabled = current === 0;
+      nextButton.disabled = current === slides.length - 1;
+      dots.forEach((dot, i) => dot.classList.toggle('active', i === current));
+      history.replaceState(null, '', `#${current + 1}`);
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    }
+
+    prevButton.addEventListener('click', () => show(current - 1));
+    nextButton.addEventListener('click', () => show(current + 1));
+    fullButton.addEventListener('click', toggleFullscreen);
+
+    document.addEventListener('keydown', (event) => {
+      if (['ArrowRight', 'PageDown', ' '].includes(event.key)) {
+        event.preventDefault();
+        show(current + 1);
+      }
+      if (['ArrowLeft', 'PageUp'].includes(event.key)) {
+        event.preventDefault();
+        show(current - 1);
+      }
+      if (event.key === 'Home') show(0);
+      if (event.key === 'End') show(slides.length - 1);
+      if (event.key.toLowerCase() === 'f') toggleFullscreen();
+    });
+
+    document.addEventListener('touchstart', (event) => {
+      touchStartX = event.changedTouches[0].screenX;
+    }, { passive: true });
+
+    document.addEventListener('touchend', (event) => {
+      const delta = event.changedTouches[0].screenX - touchStartX;
+      if (Math.abs(delta) > 55) show(current + (delta < 0 ? 1 : -1));
+    }, { passive: true });
+
+    const initial = Number(location.hash.slice(1)) - 1;
+    if (Number.isInteger(initial) && initial >= 0 && initial < slides.length) {
+      slides[0].classList.remove('active');
+      slides[0].setAttribute('aria-hidden', 'true');
+      slides[0].setAttribute('inert', '');
+      current = initial;
+      slides[current].classList.add('active');
+      slides[current].setAttribute('aria-hidden', 'false');
+      slides[current].removeAttribute('inert');
+    }
+    update();
+  </script>
+</body>
+</html>
